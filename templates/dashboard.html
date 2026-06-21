@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}数据驾驶舱 | ERP 管理系统{% endblock %}
+{% block page_title %}数据驾驶舱{% endblock %}
+{% block extra_head %}
+<style>
+    .chart-card {
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 1px 4px rgba(0,0,0,.06);
+        padding: 16px;
+        margin-bottom: 20px;
+    }
+    .chart-card h6 {
+        color: #606266;
+        margin-bottom: 12px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- KPI 卡片行 -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="kpi-card primary">
+            <div class="kpi-value" id="kpiNewOrders">--</div>
+            <div class="kpi-label">新订单数（本月）</div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="kpi-card danger">
+            <div class="kpi-value" id="kpiScrapRate">--</div>
+            <div class="kpi-label">报废率（%）</div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="kpi-card warning">
+            <div class="kpi-value" id="kpiBackOrders">--</div>
+            <div class="kpi-label">欠交订单数</div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="kpi-card success">
+            <div class="kpi-value" id="kpiDeviceFaults">--</div>
+            <div class="kpi-label">设备故障（本月）</div>
+        </div>
+    </div>
+</div>
+
+<!-- 图表区域 -->
+<div class="row g-3">
+    <div class="col-xl-6">
+        <div class="chart-card">
+            <h6>年度产出趋势</h6>
+            <div id="chartOutput" class="chart-box"></div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="chart-card">
+            <h6>报废 TOP10 类型占比</h6>
+            <div id="chartScrapTop" class="chart-box"></div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="chart-card">
+            <h6>客户投诉类别分布</h6>
+            <div id="chartComplaint" class="chart-box"></div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="chart-card">
+            <h6>设备故障趋势</h6>
+            <div id="chartFault" class="chart-box"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+    var months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+
+    // 初始化图表实例
+    var c1 = echarts.init(document.getElementById('chartOutput'));
+    var c2 = echarts.init(document.getElementById('chartScrapTop'));
+    var c3 = echarts.init(document.getElementById('chartComplaint'));
+    var c4 = echarts.init(document.getElementById('chartFault'));
+
+    // 设置空图表占位（保留容器）
+    function setEmptyChart(chart, type) {
+        var baseOpt = {
+            title: { text: '暂无数据', left: 'center', top: 'center',
+                textStyle: { color: '#c0c4cc', fontSize: 14, fontWeight: 'normal' } }
+        };
+        if (type === 'line') {
+            chart.setOption(Object.assign({}, baseOpt, {
+                xAxis: { type: 'category', data: months, show: false },
+                yAxis: { type: 'value', show: false },
+                series: [{ type: 'line', data: [] }]
+            }));
+        } else if (type === 'bar') {
+            chart.setOption(Object.assign({}, baseOpt, {
+                xAxis: { type: 'value', show: false },
+                yAxis: { type: 'category', data: [], show: false },
+                series: [{ type: 'bar', data: [] }]
+            }));
+        } else if (type === 'pie') {
+            chart.setOption(Object.assign({}, baseOpt, {
+                series: [{ type: 'pie', radius: ['40%','70%'], data: [] }]
+            }));
+        }
+    }
+
+    // 初始设置空图表
+    setEmptyChart(c1, 'line');
+    setEmptyChart(c2, 'bar');
+    setEmptyChart(c3, 'pie');
+    setEmptyChart(c4, 'line');
+
+    // 从 API 获取数据
+    fetch('/api/dashboard')
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            var kpi = data.kpi;
+            var charts = data.charts;
+
+            // KPI 卡片
+            document.getElementById('kpiNewOrders').textContent = kpi.new_orders;
+            document.getElementById('kpiScrapRate').textContent = kpi.scrap_rate + '%';
+            document.getElementById('kpiBackOrders').textContent = kpi.back_orders;
+            document.getElementById('kpiDeviceFaults').textContent = kpi.device_faults;
+
+            // 1. 年度产出趋势 — 折线图
+            var outputSum = charts.output_trend.reduce(function(a,b){return a+b;}, 0);
+            if (outputSum === 0) {
+                setEmptyChart(c1, 'line');
+            } else {
+                c1.setOption({
+                    tooltip: { trigger: 'axis' },
+                    xAxis: { type: 'category', data: months },
+                    yAxis: { type: 'value', name: '件' },
+                    series: [{
+                        data: charts.output_trend,
+                        type: 'line', smooth: true, areaStyle: { opacity: 0.15 },
+                        itemStyle: { color: '#409eff' }
+                    }]
+                }, true);
+            }
+
+            // 2. 报废 TOP10 — 横向条形图
+            var scrapNames = charts.scrap_top.map(function(d) { return d.name; });
+            var scrapValues = charts.scrap_top.map(function(d) { return d.value; });
+            if (scrapNames.length === 0) {
+                setEmptyChart(c2, 'bar');
+            } else {
+                c2.setOption({
+                    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                    xAxis: { type: 'value', name: '件数' },
+                    yAxis: { type: 'category', inverse: true, data: scrapNames },
+                    series: [{ type: 'bar', data: scrapValues, itemStyle: { color: '#f56c6c' } }]
+                }, true);
+            }
+
+            // 3. 投诉类别分布 — 饼图
+            if (charts.complaint_dist.length === 0) {
+                setEmptyChart(c3, 'pie');
+            } else {
+                c3.setOption({
+                    tooltip: { trigger: 'item' },
+                    legend: { bottom: 0 },
+                    series: [{
+                        type: 'pie', radius: ['40%', '70%'],
+                        data: charts.complaint_dist
+                    }]
+                }, true);
+            }
+
+            // 4. 设备故障趋势 — 折线图
+            var faultSum = charts.fault_trend.reduce(function(a,b){return a+b;}, 0);
+            if (faultSum === 0) {
+                setEmptyChart(c4, 'line');
+            } else {
+                c4.setOption({
+                    tooltip: { trigger: 'axis' },
+                    xAxis: { type: 'category', data: months },
+                    yAxis: { type: 'value', name: '次数' },
+                    series: [{
+                        data: charts.fault_trend,
+                        type: 'line', smooth: true,
+                        itemStyle: { color: '#67c23a' }
+                    }]
+                }, true);
+            }
+        })
+        .catch(function(err) {
+            console.error('Dashboard API error:', err);
+            // 显示错误状态
+            ['kpiNewOrders','kpiScrapRate','kpiBackOrders','kpiDeviceFaults'].forEach(function(id) {
+                document.getElementById(id).textContent = 'ERR';
+            });
+        });
+
+    window.addEventListener('resize', function() {
+        c1.resize(); c2.resize(); c3.resize(); c4.resize();
+    });
+})();
+</script>
+{% endblock %}

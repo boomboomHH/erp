@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}数据控制中心 | ERP{% endblock %}
+{% block page_title %}数据控制中心{% endblock %}
+{% block page_subtitle %}工厂 / 部门 / 员工 / 审批管理{% endblock %}
+
+{% block content %}
+<ul class="nav nav-tabs mb-3" id="baseTabs" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-factory" type="button">工厂</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dept" type="button">部门</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-staff" type="button">员工</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-approve" type="button">审批代码</button></li>
+</ul>
+
+<div class="tab-content">
+
+    <div class="tab-pane fade show active" id="tab-factory">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="fySearch" placeholder="搜索工厂..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadFactories()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="fyCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead data-prefix="fy"><tr>
+                    <th class="sortable" data-sort="factory_no" onclick="sortCol('fy','factory_no',loadFactories)" style="cursor:pointer">工厂编号<span class="sort-arrow"></span></th>
+                    <th class="sortable" data-sort="factory_name" onclick="sortCol('fy','factory_name',loadFactories)" style="cursor:pointer">名称<span class="sort-arrow"></span></th>
+                    <th class="sortable" data-sort="factory_type" onclick="sortCol('fy','factory_type',loadFactories)" style="cursor:pointer">类型<span class="sort-arrow"></span></th>
+                    <th>地址</th><th>公司</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="fyTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="fyPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-dept">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="deSearch" placeholder="搜索部门..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadDepts()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="deCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead data-prefix="de"><tr>
+                    <th class="sortable" data-sort="dept_id" onclick="sortCol('de','dept_id',loadDepts)" style="cursor:pointer">部门编号<span class="sort-arrow"></span></th>
+                    <th class="sortable" data-sort="dept_name" onclick="sortCol('de','dept_name',loadDepts)" style="cursor:pointer">名称<span class="sort-arrow"></span></th>
+                    <th class="sortable" data-sort="dept_type" onclick="sortCol('de','dept_type',loadDepts)" style="cursor:pointer">类型<span class="sort-arrow"></span></th>
+                    <th>上级部门</th><th>主管</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="deTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="dePagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-staff">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="stSearch" placeholder="搜索员工..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadStaffs()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="stCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead data-prefix="st"><tr>
+                    <th class="sortable" data-sort="staff_no" onclick="sortCol('st','staff_no',loadStaffs)" style="cursor:pointer">员工编号<span class="sort-arrow"></span></th>
+                    <th class="sortable" data-sort="staff_name" onclick="sortCol('st','staff_name',loadStaffs)" style="cursor:pointer">姓名<span class="sort-arrow"></span></th>
+                    <th class="sortable" data-sort="dept_id" onclick="sortCol('st','dept_id',loadStaffs)" style="cursor:pointer">部门<span class="sort-arrow"></span></th>
+                    <th>职位</th><th>状态</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="stTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="stPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-approve">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="apSearch" placeholder="搜索审批代码..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadApproves()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="apCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead data-prefix="ap"><tr>
+                    <th class="sortable" data-sort="approve_code_no" onclick="sortCol('ap','approve_code_no',loadApproves)" style="cursor:pointer">审批代码<span class="sort-arrow"></span></th>
+                    <th class="sortable" data-sort="approve_name" onclick="sortCol('ap','approve_name',loadApproves)" style="cursor:pointer">名称<span class="sort-arrow"></span></th>
+                    <th class="sortable" data-sort="approve_type" onclick="sortCol('ap','approve_type',loadApproves)" style="cursor:pointer">类型<span class="sort-arrow"></span></th>
+                    <th width="160">操作</th>
+                </tr></thead>
+                <tbody id="apTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="apPagination"></ul></nav>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const pg = {};
+const sorts = {}; // { prefix: {field, order} }
+
+function sortCol(prefix, field, loadFn) {
+    if (!sorts[prefix]) sorts[prefix] = { field: '', order: 'asc' };
+    if (sorts[prefix].field === field) {
+        sorts[prefix].order = sorts[prefix].order === 'asc' ? 'desc' : 'asc';
+    } else {
+        sorts[prefix] = { field, order: 'asc' };
+    }
+    loadFn();
+    updateSortArrows(prefix);
+}
+
+function updateSortArrows(prefix) {
+    const st = sorts[prefix];
+    document.querySelectorAll(`[data-prefix="${prefix}"] .sortable`).forEach(th => {
+        const f = th.dataset.sort;
+        const arrow = th.querySelector('.sort-arrow');
+        if (!arrow) return;
+        if (f === st.field) {
+            arrow.textContent = st.order === 'asc' ? ' ▲' : ' ▼';
+            th.classList.add('text-primary');
+        } else {
+            arrow.textContent = '';
+            th.classList.remove('text-primary');
+        }
+    });
+}
+
+function loadTbl(prefix, tbodyId, pagId, rowFn) {
+    const search = document.getElementById(prefix + 'Search')?.value || '';
+    const params = { search, page: pg[prefix] || 1 };
+    const st = sorts[prefix];
+    if (st && st.field) { params.sort = st.field; params.order = st.order; }
+    apiGet(`/${prefix}s`, params).then(res => {
+        pg[prefix] = res.page;
+        document.getElementById(tbodyId).innerHTML = (res.items || []).map(rowFn).join('');
+        let h = '';
+        for (let i = 1; i <= Math.min(res.pages || 0, 50); i++) h += `<li class="page-item ${i===res.page?'active':''}"><a class="page-link" href="#" data-p="${i}">${i}</a></li>`;
+        document.getElementById(pagId).innerHTML = h;
+        document.querySelectorAll(`#${pagId} a`).forEach(a => a.onclick = e => { e.preventDefault(); loadMap[pagId]?.(parseInt(a.dataset.p)); });
+    });
+}
+const loadMap = {};
+
+function makeCRUD(prefix, createFields, loadFn, tbodyId, pagId) {
+    loadMap[pagId] = loadFn;
+    window[prefix+'Create'] = () => {
+        openCreateModal('新增', `<form id="entityForm"><div class="row g-2">${createFields.map(f=>`<div class="col-md-6 mb-2"><label>${f}</label><input class="form-control" name="${f}" ${f.includes('no')||f.includes('code')||f.includes('name')?'required':''}></div>`).join('')}</div></form>`,
+            async d => { await apiPost(`/${prefix}s`, d); loadFn(); });
+    };
+    window[prefix+'Edit'] = async id => {
+        const r = await fetch(`${API_BASE}/${prefix}s/${id}`); const s = await r.json();
+        openEditModal('编辑', Object.entries(s).filter(([k])=>k!='id').map(([k,v])=>`<div class="mb-2"><label>${k}</label><input class="form-control" name="${k}" value="${v||''}"></div>`).join(''),
+            async d => { await apiPut(`/${prefix}s/${id}`, d); loadFn(); });
+    };
+    window[prefix+'Delete'] = id => confirmDelete('删除确认','确定删除？', async () => { await apiDelete(`/${prefix}s/${id}`); loadFn(); });
+}
+
+makeCRUD('fy', ['factory_no','factory_name','factory_type','addr','company_id'], loadFactories, 'fyTbody', 'fyPagination');
+makeCRUD('de', ['dept_id','dept_name','dept_type','parent_dept','dept_man'], loadDepts, 'deTbody', 'dePagination');
+makeCRUD('st', ['staff_no','staff_name','dept_id','position','staff_state'], loadStaffs, 'stTbody', 'stPagination');
+makeCRUD('ap', ['approve_code_no','approve_name','approve_type'], loadApproves, 'apTbody', 'apPagination');
+
+function loadFactories(page) { pg['fy']=page||pg['fy']; loadTbl('fy','fyTbody','fyPagination', f=>`<tr><td>${f.factory_no}</td><td>${f.factory_name}</td><td>${f.factory_type||''}</td><td>${f.addr||''}</td><td>${f.company_id||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="fyEdit(${f.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="fyDelete(${f.id})">删除</button></td></tr>`); }
+function loadDepts(page) { pg['de']=page||pg['de']; loadTbl('de','deTbody','dePagination', d=>`<tr><td>${d.dept_id}</td><td>${d.dept_name}</td><td>${d.dept_type||''}</td><td>${d.parent_dept||''}</td><td>${d.dept_man||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="deEdit(${d.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="deDelete(${d.id})">删除</button></td></tr>`); }
+function loadStaffs(page) { pg['st']=page||pg['st']; loadTbl('st','stTbody','stPagination', s=>`<tr><td>${s.staff_no}</td><td>${s.staff_name}</td><td>${s.dept_id||''}</td><td>${s.position||''}</td><td>${s.staff_state||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="stEdit(${s.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="stDelete(${s.id})">删除</button></td></tr>`); }
+function loadApproves(page) { pg['ap']=page||pg['ap']; loadTbl('ap','apTbody','apPagination', a=>`<tr><td>${a.approve_code_no}</td><td>${a.approve_name}</td><td>${a.approve_type||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="apEdit(${a.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="apDelete(${a.id})">删除</button></td></tr>`); }
+
+loadFactories();
+
+// Tab 切换自动加载数据
+document.querySelectorAll('#baseTabs button[data-bs-toggle="tab"]').forEach(btn => {
+    btn.addEventListener('shown.bs.tab', e => {
+        const target = e.target.getAttribute('data-bs-target');
+        if (target === '#tab-factory' && !document.querySelector('#fyTbody tr')) loadFactories();
+        else if (target === '#tab-dept' && !document.querySelector('#deTbody tr')) loadDepts();
+        else if (target === '#tab-staff' && !document.querySelector('#stTbody tr')) loadStaffs();
+        else if (target === '#tab-approve' && !document.querySelector('#apTbody tr')) loadApproves();
+    });
+});
+</script>
+{% endblock %}

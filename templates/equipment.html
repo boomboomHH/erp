@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}设备管理 / APP | ERP{% endblock %}
+{% block page_title %}设备管理与设备APP{% endblock %}
+{% block page_subtitle %}设备台账 / 保养校验 / APP授权{% endblock %}
+
+{% block content %}
+<ul class="nav nav-tabs mb-3" id="equipTabs" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-equip" type="button">设备台账</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-category" type="button">设备类别</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-maintain" type="button">保养准则</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-check" type="button">校验准则</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-appauth" type="button">APP授权</button></li>
+</ul>
+
+<div class="tab-content">
+
+    <div class="tab-pane fade show active" id="tab-equip">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="eqSearch" placeholder="搜索设备..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadEquips()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="eqCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>设备编号</th><th>名称</th><th>类型</th><th>类别</th><th>状态</th><th>位置</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="eqTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="eqPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-category">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="ecSearch" placeholder="搜索类别..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadCategories()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="ecCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>类别编号</th><th>名称</th><th>保养周期(天)</th><th>校验周期(天)</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="ecTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="ecPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-maintain">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="mcSearch" placeholder="搜索保养项目..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadMaintains()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="mcCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>类别</th><th>保养项目</th><th>周期(天)</th><th>标准</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="mcTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="mcPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-check">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="ccSearch" placeholder="搜索校验项目..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadChecks()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="ccCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>类别</th><th>校验项目</th><th>周期(天)</th><th>标准</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="ccTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="ccPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-appauth">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="daSearch" placeholder="搜索授权记录..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadAuths()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="daCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>设备编号</th><th>用户ID</th><th>授权级别</th><th>授权日期</th><th>过期日</th><th>有效</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="daTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="daPagination"></ul></nav>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const pg = {};
+function loadTbl(prefix, tbodyId, pagId, rowFn) {
+    const search = document.getElementById(prefix + 'Search')?.value || '';
+    apiGet(`/${prefix}s`, { search, page: pg[prefix] || 1 }).then(res => {
+        pg[prefix] = res.page;
+        document.getElementById(tbodyId).innerHTML = (res.items || []).map(rowFn).join('');
+        let h = '';
+        for (let i = 1; i <= Math.min(res.pages || 0, 50); i++) h += `<li class="page-item ${i===res.page?'active':''}"><a class="page-link" href="#" data-p="${i}">${i}</a></li>`;
+        document.getElementById(pagId).innerHTML = h;
+        document.querySelectorAll(`#${pagId} a`).forEach(a => a.onclick = e => { e.preventDefault(); loadMap[pagId]?.(parseInt(a.dataset.p)); });
+    });
+}
+const loadMap = {};
+
+function makeCRUD(prefix, createFields, loadFn, tbodyId, pagId) {
+    loadMap[pagId] = loadFn;
+    window[prefix+'Create'] = () => {
+        openCreateModal('新增', `<form id="entityForm"><div class="row g-2">${createFields.map(f=>`<div class="col-md-6 mb-2"><label>${f}</label><input class="form-control" name="${f}" ${f.includes('no')?'required':''}></div>`).join('')}</div></form>`,
+            async d => { await apiPost(`/${prefix}s`, d); loadFn(); });
+    };
+    window[prefix+'Edit'] = async id => {
+        const r = await fetch(`${API_BASE}/${prefix}s/${id}`); const s = await r.json();
+        openEditModal('编辑', Object.entries(s).filter(([k])=>k!='id').map(([k,v])=>`<div class="mb-2"><label>${k}</label><input class="form-control" name="${k}" value="${v||''}"></div>`).join(''),
+            async d => { await apiPut(`/${prefix}s/${id}`, d); loadFn(); });
+    };
+    window[prefix+'Delete'] = id => confirmDelete('删除确认','确定删除？', async () => { await apiDelete(`/${prefix}s/${id}`); loadFn(); });
+}
+
+makeCRUD('eq', ['equip_no','equip_name','equip_type','category_no','factory_no','equip_state','purchase_date','location'], loadEquips, 'eqTbody', 'eqPagination');
+makeCRUD('ec', ['category_no','category_name','maintain_cycle','check_cycle'], loadCategories, 'ecTbody', 'ecPagination');
+makeCRUD('mc', ['category_no','maintain_item','maintain_cycle','maintain_standard'], loadMaintains, 'mcTbody', 'mcPagination');
+makeCRUD('cc', ['category_no','check_item','check_cycle','check_standard'], loadChecks, 'ccTbody', 'ccPagination');
+makeCRUD('da', ['equip_no','user_id','auth_level','expire_date'], loadAuths, 'daTbody', 'daPagination');
+
+function loadEquips(page) { pg['eq']=page||pg['eq']; loadTbl('eq','eqTbody','eqPagination', e=>`<tr><td>${e.equip_no}</td><td>${e.equip_name}</td><td>${e.equip_type||''}</td><td>${e.category_no||''}</td><td>${e.equip_state}</td><td>${e.location||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="eqEdit(${e.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="eqDelete(${e.id})">删除</button></td></tr>`); }
+function loadCategories(page) { pg['ec']=page||pg['ec']; loadTbl('ec','ecTbody','ecPagination', c=>`<tr><td>${c.category_no}</td><td>${c.category_name}</td><td>${c.maintain_cycle||''}</td><td>${c.check_cycle||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="ecEdit(${c.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="ecDelete(${c.id})">删除</button></td></tr>`); }
+function loadMaintains(page) { pg['mc']=page||pg['mc']; loadTbl('mc','mcTbody','mcPagination', m=>`<tr><td>${m.category_no}</td><td>${m.maintain_item}</td><td>${m.maintain_cycle||''}</td><td>${m.maintain_standard||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="mcEdit(${m.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="mcDelete(${m.id})">删除</button></td></tr>`); }
+function loadChecks(page) { pg['cc']=page||pg['cc']; loadTbl('cc','ccTbody','ccPagination', c=>`<tr><td>${c.category_no}</td><td>${c.check_item}</td><td>${c.check_cycle||''}</td><td>${c.check_standard||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="ccEdit(${c.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="ccDelete(${c.id})">删除</button></td></tr>`); }
+function loadAuths(page) { pg['da']=page||pg['da']; loadTbl('da','daTbody','daPagination', a=>`<tr><td>${a.equip_no}</td><td>${a.user_id}</td><td>${a.auth_level}</td><td>${a.auth_date?.slice(0,10)||''}</td><td>${a.expire_date?.slice(0,10)||''}</td><td>${a.is_active?'有效':'失效'}</td><td><button class="btn btn-sm btn-outline-info" onclick="daEdit(${a.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="daDelete(${a.id})">删除</button></td></tr>`); }
+
+loadEquips();
+
+// Tab 切换自动加载
+document.querySelectorAll('#equipTabs button[data-bs-toggle="tab"]').forEach(btn => {
+    btn.addEventListener('shown.bs.tab', e => {
+        const target = e.target.getAttribute('data-bs-target');
+        if (target === '#tab-category') loadCategories();
+        else if (target === '#tab-maintain') loadMaintains();
+        else if (target === '#tab-check') loadChecks();
+        else if (target === '#tab-appauth') loadAuths();
+    });
+});
+</script>
+{% endblock %}

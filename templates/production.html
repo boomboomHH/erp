@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}生产控制系统 | ERP{% endblock %}
+{% block page_title %}生产控制系统{% endblock %}
+{% block page_subtitle %}工单 / 在制品 / 配料管理{% endblock %}
+
+{% block content %}
+<ul class="nav nav-tabs mb-3" id="prodTabs" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-jobcard" type="button">作业工单</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-online" type="button">在制品</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dosing" type="button">配料单</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-flow" type="button">流转权限</button></li>
+</ul>
+
+<div class="tab-content">
+
+    <div class="tab-pane fade show active" id="tab-jobcard">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="jcSearch" placeholder="搜索工单..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadJCs()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="jcCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>工单号</th><th>状态</th><th>产品</th><th>工序</th><th>计划量</th><th>实际量</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="jcTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="jcPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-online">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="olSearch" placeholder="搜索在制品..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadOnlines()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="olCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>关联工单</th><th>产品</th><th>工序</th><th>在线数量</th><th>工厂</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="olTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="olPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-dosing">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="dsSearch" placeholder="搜索配料单..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadDosings()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="dsCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>配料单号</th><th>产品</th><th>工序</th><th>物料</th><th>数量</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="dsTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="dsPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-flow">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="flSearch" placeholder="搜索流转规则..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadFlows()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="flCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>产品</th><th>来源工序</th><th>目标工序</th><th>允许</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="flTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="flPagination"></ul></nav>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const pg = {};
+function loadTbl(prefix, tbodyId, pagId, rowFn) {
+    const search = document.getElementById(prefix + 'Search')?.value || '';
+    apiGet(`/${prefix}s`, { search, page: pg[prefix] || 1 }).then(res => {
+        pg[prefix] = res.page;
+        document.getElementById(tbodyId).innerHTML = (res.items || []).map(rowFn).join('');
+        let h = '';
+        for (let i = 1; i <= Math.min(res.pages || 0, 50); i++) h += `<li class="page-item ${i===res.page?'active':''}"><a class="page-link" href="#" data-p="${i}">${i}</a></li>`;
+        document.getElementById(pagId).innerHTML = h;
+        document.querySelectorAll(`#${pagId} a`).forEach(a => a.onclick = e => { e.preventDefault(); loadMap[pagId]?.(parseInt(a.dataset.p)); });
+    });
+}
+const loadMap = {};
+
+function makeCRUD(prefix, createFields, loadFn, tbodyId, pagId) {
+    loadMap[pagId] = loadFn;
+    window[prefix+'Create'] = () => {
+        openCreateModal('新增', `<form id="entityForm"><div class="row g-2">${createFields.map(f=>`<div class="col-md-6 mb-2"><label>${f}</label><input class="form-control" name="${f}" ${f.includes('code')?'required':''}></div>`).join('')}</div></form>`,
+            async d => { await apiPost(`/${prefix}s`, d); loadFn(); });
+    };
+    window[prefix+'Edit'] = async id => {
+        const r = await fetch(`${API_BASE}/${prefix}s/${id}`); const s = await r.json();
+        openEditModal('编辑', Object.entries(s).filter(([k])=>k!='id').map(([k,v])=>`<div class="mb-2"><label>${k}</label><input class="form-control" name="${k}" value="${v||''}"></div>`).join(''),
+            async d => { await apiPut(`/${prefix}s/${id}`, d); loadFn(); });
+    };
+    window[prefix+'Delete'] = id => confirmDelete('删除确认','确定删除？', async () => { await apiDelete(`/${prefix}s/${id}`); loadFn(); });
+}
+
+makeCRUD('jc', ['doc_code','product_no','process_no','plan_qty','actual_qty','factory_no'], loadJCs, 'jcTbody', 'jcPagination');
+makeCRUD('ol', ['doc_code','product_no','process_no','online_qty','factory_no'], loadOnlines, 'olTbody', 'olPagination');
+makeCRUD('ds', ['doc_code','product_no','process_no','mat_no','dos_qty','factory_no'], loadDosings, 'dsTbody', 'dsPagination');
+makeCRUD('fl', ['product_no','from_process','to_process','allowed'], loadFlows, 'flTbody', 'flPagination');
+
+function loadJCs(page) { pg['jc']=page||pg['jc']; loadTbl('jc','jcTbody','jcPagination', j=>`<tr><td>${j.doc_code}</td><td>${j.doc_status}</td><td>${j.product_no||''}</td><td>${j.process_no||''}</td><td>${j.plan_qty||''}</td><td>${j.actual_qty||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="jcEdit(${j.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="jcDelete(${j.id})">删除</button></td></tr>`); }
+function loadOnlines(page) { pg['ol']=page||pg['ol']; loadTbl('ol','olTbody','olPagination', o=>`<tr><td>${o.doc_code}</td><td>${o.product_no||''}</td><td>${o.process_no||''}</td><td>${o.online_qty||''}</td><td>${o.factory_no||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="olEdit(${o.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="olDelete(${o.id})">删除</button></td></tr>`); }
+function loadDosings(page) { pg['ds']=page||pg['ds']; loadTbl('ds','dsTbody','dsPagination', d=>`<tr><td>${d.doc_code}</td><td>${d.product_no||''}</td><td>${d.process_no||''}</td><td>${d.mat_no||''}</td><td>${d.dos_qty||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="dsEdit(${d.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="dsDelete(${d.id})">删除</button></td></tr>`); }
+function loadFlows(page) { pg['fl']=page||pg['fl']; loadTbl('fl','flTbody','flPagination', f=>`<tr><td>${f.product_no}</td><td>${f.from_process}</td><td>${f.to_process}</td><td>${f.allowed?'是':'否'}</td><td><button class="btn btn-sm btn-outline-info" onclick="flEdit(${f.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="flDelete(${f.id})">删除</button></td></tr>`); }
+
+loadJCs();
+
+// Tab 切换自动加载
+document.querySelectorAll('#prodTabs button[data-bs-toggle="tab"]').forEach(btn => {
+    btn.addEventListener('shown.bs.tab', e => {
+        const target = e.target.getAttribute('data-bs-target');
+        if (target === '#tab-online') loadOnlines();
+        else if (target === '#tab-dosing') loadDosings();
+        else if (target === '#tab-flow') loadFlows();
+    });
+});
+</script>
+{% endblock %}

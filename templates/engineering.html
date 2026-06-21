@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}智能工程系统 | ERP{% endblock %}
+{% block page_title %}智能工程系统{% endblock %}
+{% block page_subtitle %}产品型号 / BOM 管理 / 工程参数{% endblock %}
+
+{% block content %}
+<ul class="nav nav-tabs mb-3" id="engTabs" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-model" type="button">产品型号</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-component" type="button">BOM 部件</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-param" type="button">工程参数</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-type" type="button">产品类型</button></li>
+</ul>
+
+<div class="tab-content">
+
+    <div class="tab-pane fade show active" id="tab-model">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="pmSearch" placeholder="搜索产品型号..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadModels()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="pmCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>产品编号</th><th>名称</th><th>客户</th><th>本厂</th><th>版本</th><th>类型</th><th>分组</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="pmTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="pmPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-component">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="pcSearch" placeholder="搜索部件..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadComponents()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="pcCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>部件编号</th><th>描述</th><th>客户</th><th>客户型号</th><th>所属产品</th><th>工序</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="pcTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="pcPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-param">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="epSearch" placeholder="搜索参数..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadParams()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="epCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>参数编码</th><th>名称</th><th>值</th><th>物料</th><th>工厂</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="epTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="epPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-type">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="ptSearch" placeholder="搜索类型..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadTypes()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="ptCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>类型编号</th><th>名称</th><th>上级</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="ptTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="ptPagination"></ul></nav>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const pg = {};
+function loadTbl(prefix, tbodyId, pagId, rowFn) {
+    const search = document.getElementById(prefix + 'Search')?.value || '';
+    apiGet(`/${prefix}s`, { search, page: pg[prefix] || 1 }).then(res => {
+        pg[prefix] = res.page;
+        document.getElementById(tbodyId).innerHTML = (res.items || []).map(rowFn).join('');
+        let h = '';
+        for (let i = 1; i <= Math.min(res.pages || 0, 50); i++) h += `<li class="page-item ${i===res.page?'active':''}"><a class="page-link" href="#" data-p="${i}">${i}</a></li>`;
+        document.getElementById(pagId).innerHTML = h;
+        document.querySelectorAll(`#${pagId} a`).forEach(a => a.onclick = e => { e.preventDefault(); loadMap[pagId]?.(parseInt(a.dataset.p)); });
+    });
+}
+const loadMap = {};
+
+function makeCRUD(prefix, createFields, loadFn, tbodyId, pagId) {
+    loadMap[pagId] = loadFn;
+    window[prefix+'Create'] = () => {
+        openCreateModal('新增', `<form id="entityForm"><div class="row g-2">${createFields.map(f=>`<div class="col-md-6 mb-2"><label>${f}</label><input class="form-control" name="${f}" ${f.includes('no')||f.includes('code')?'required':''}></div>`).join('')}</div></form>`,
+            async d => { await apiPost(`/${prefix}s`, d); loadFn(); });
+    };
+    window[prefix+'Edit'] = async id => {
+        const r = await fetch(`${API_BASE}/${prefix}s/${id}`); const s = await r.json();
+        openEditModal('编辑', Object.entries(s).filter(([k])=>k!='id').map(([k,v])=>`<div class="mb-2"><label>${k}</label><input class="form-control" name="${k}" value="${v||''}"></div>`).join(''),
+            async d => { await apiPut(`/${prefix}s/${id}`, d); loadFn(); });
+    };
+    window[prefix+'Delete'] = id => confirmDelete('删除确认','确定删除？', async () => { await apiDelete(`/${prefix}s/${id}`); loadFn(); });
+}
+
+makeCRUD('pm', ['product_no','product_name','client_no','our_factory_no','version','product_type_no','product_group_no'], loadModels, 'pmTbody', 'pmPagination');
+makeCRUD('pc', ['plugin_no','product_description','client_no','customer_model','product_no','relation_procedure'], loadComponents, 'pcTbody', 'pcPagination');
+makeCRUD('ep', ['param_code','param_name','param_value','mat_no','factory_no'], loadParams, 'epTbody', 'epPagination');
+makeCRUD('pt', ['type_no','type_name','parent_type'], loadTypes, 'ptTbody', 'ptPagination');
+
+function loadModels(page) { pg['pm']=page||pg['pm']; loadTbl('pm','pmTbody','pmPagination', m=>`<tr><td>${m.product_no}</td><td>${m.product_name}</td><td>${m.client_no||''}</td><td>${m.our_factory_no||''}</td><td>${m.version||''}</td><td>${m.product_type_no||''}</td><td>${m.product_group_no||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="pmEdit(${m.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="pmDelete(${m.id})">删除</button></td></tr>`); }
+function loadComponents(page) { pg['pc']=page||pg['pc']; loadTbl('pc','pcTbody','pcPagination', c=>`<tr><td>${c.plugin_no}</td><td>${c.product_description||''}</td><td>${c.client_no||''}</td><td>${c.customer_model||''}</td><td>${c.product_no||''}</td><td>${c.relation_procedure||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="pcEdit(${c.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="pcDelete(${c.id})">删除</button></td></tr>`); }
+function loadParams(page) { pg['ep']=page||pg['ep']; loadTbl('ep','epTbody','epPagination', e=>`<tr><td>${e.param_code}</td><td>${e.param_name||''}</td><td>${e.param_value||''}</td><td>${e.mat_no||''}</td><td>${e.factory_no||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="epEdit(${e.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="epDelete(${e.id})">删除</button></td></tr>`); }
+function loadTypes(page) { pg['pt']=page||pg['pt']; loadTbl('pt','ptTbody','ptPagination', t=>`<tr><td>${t.type_no}</td><td>${t.type_name}</td><td>${t.parent_type||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="ptEdit(${t.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="ptDelete(${t.id})">删除</button></td></tr>`); }
+
+loadModels();
+
+// Tab 切换自动加载
+document.querySelectorAll('#engTabs button[data-bs-toggle="tab"]').forEach(btn => {
+    btn.addEventListener('shown.bs.tab', e => {
+        const target = e.target.getAttribute('data-bs-target');
+        if (target === '#tab-component') loadComponents();
+        else if (target === '#tab-param') loadParams();
+        else if (target === '#tab-type') loadTypes();
+    });
+});
+</script>
+{% endblock %}

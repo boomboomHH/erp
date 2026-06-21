@@ -1,0 +1,26 @@
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# IDE configs
+.idea/
+.vscode/
+
+# Deployment artifacts
+*.tar.gz
+deploy.sh
+
+# Database exports (keep schema scripts in sql/)
+*.sql
+!sql/*.sql
+
+# Sensitive config - check before committing
+# config.py may contain database passwords, API keys, etc.
+# Uncomment the line below after verifying no secrets are exposed:
+# config.py

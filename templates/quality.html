@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}品质控制系统 | ERP{% endblock %}
+{% block page_title %}品质控制系统{% endblock %}
+{% block page_subtitle %}异常管理 / 缺陷代码 / 报废审核{% endblock %}
+
+{% block content %}
+<ul class="nav nav-tabs mb-3" id="qualTabs" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-abnormal" type="button">品质异常</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-defect" type="button">缺陷代码</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-audit" type="button">报废审核</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-resource" type="button">缺陷资源</button></li>
+</ul>
+
+<div class="tab-content">
+
+    <div class="tab-pane fade show active" id="tab-abnormal">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="qaSearch" placeholder="搜索异常单..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadAbnormals()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="qaCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>异常单号</th><th>客户</th><th>产品</th><th>类型</th><th>严重等级</th><th>日期</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="qaTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="qaPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-defect">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="dcSearch" placeholder="搜索缺陷代码..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadDefects()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="dcCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>缺陷代码</th><th>名称</th><th>分类</th><th>等级</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="dcTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="dcPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-audit">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="afSearch" placeholder="搜索报废单..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadAudits()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="afCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>报废单号</th><th>产品</th><th>工序</th><th>数量</th><th>状态</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="afTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="afPagination"></ul></nav>
+    </div>
+
+    <div class="tab-pane fade" id="tab-resource">
+        <div class="toolbar">
+            <div class="search-group">
+                <input type="text" class="form-control form-control-sm" id="prSearch" placeholder="搜索资源..." style="width:240px;">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadResources()"><i class="bi bi-search"></i></button>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="prCreate()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="table-container">
+            <table class="table table-striped table-hover">
+                <thead><tr>
+                    <th>缺陷代码</th><th>资源类型</th><th>资源编号</th><th>名称</th><th width="160">操作</th>
+                </tr></thead>
+                <tbody id="prTbody"></tbody>
+            </table>
+        </div>
+        <nav><ul class="pagination pagination-sm" id="prPagination"></ul></nav>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const pg = {};
+function loadTbl(prefix, tbodyId, pagId, rowFn) {
+    const search = document.getElementById(prefix + 'Search')?.value || '';
+    apiGet(`/${prefix}s`, { search, page: pg[prefix] || 1 }).then(res => {
+        pg[prefix] = res.page;
+        document.getElementById(tbodyId).innerHTML = (res.items || []).map(rowFn).join('');
+        let h = '';
+        for (let i = 1; i <= Math.min(res.pages || 0, 50); i++) h += `<li class="page-item ${i===res.page?'active':''}"><a class="page-link" href="#" data-p="${i}">${i}</a></li>`;
+        document.getElementById(pagId).innerHTML = h;
+        document.querySelectorAll(`#${pagId} a`).forEach(a => a.onclick = e => { e.preventDefault(); loadMap[pagId]?.(parseInt(a.dataset.p)); });
+    });
+}
+const loadMap = {};
+
+function makeCRUD(prefix, createFields, loadFn, tbodyId, pagId) {
+    loadMap[pagId] = loadFn;
+    window[prefix+'Create'] = () => {
+        openCreateModal('新增', `<form id="entityForm"><div class="row g-2">${createFields.map(f=>`<div class="col-md-6 mb-2"><label>${f}</label><input class="form-control" name="${f}" ${f.includes('code')?'required':''}></div>`).join('')}</div></form>`,
+            async d => { await apiPost(`/${prefix}s`, d); loadFn(); });
+    };
+    window[prefix+'Edit'] = async id => {
+        const r = await fetch(`${API_BASE}/${prefix}s/${id}`); const s = await r.json();
+        openEditModal('编辑', Object.entries(s).filter(([k])=>k!='id').map(([k,v])=>`<div class="mb-2"><label>${k}</label><input class="form-control" name="${k}" value="${v||''}"></div>`).join(''),
+            async d => { await apiPut(`/${prefix}s/${id}`, d); loadFn(); });
+    };
+    window[prefix+'Delete'] = id => confirmDelete('删除确认','确定删除？', async () => { await apiDelete(`/${prefix}s/${id}`); loadFn(); });
+}
+
+makeCRUD('qa', ['doc_code','client_no','product_no','abnormal_type','abnormal_desc','severity','factory_no'], loadAbnormals, 'qaTbody', 'qaPagination');
+makeCRUD('dc', ['defect_code','defect_name','defect_category','defect_level'], loadDefects, 'dcTbody', 'dcPagination');
+makeCRUD('af', ['doc_code','product_no','process_no','scrap_qty','factory_no'], loadAudits, 'afTbody', 'afPagination');
+makeCRUD('pr', ['defect_code','resource_type','resource_no','resource_name'], loadResources, 'prTbody', 'prPagination');
+
+function loadAbnormals(page) { pg['qa']=page||pg['qa']; loadTbl('qa','qaTbody','qaPagination', q=>`<tr><td>${q.doc_code}</td><td>${q.client_no||''}</td><td>${q.product_no||''}</td><td>${q.abnormal_type||''}</td><td>${q.severity||''}</td><td>${q.report_date?.slice(0,10)||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="qaEdit(${q.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="qaDelete(${q.id})">删除</button></td></tr>`); }
+function loadDefects(page) { pg['dc']=page||pg['dc']; loadTbl('dc','dcTbody','dcPagination', d=>`<tr><td>${d.defect_code}</td><td>${d.defect_name}</td><td>${d.defect_category||''}</td><td>${d.defect_level||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="dcEdit(${d.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="dcDelete(${d.id})">删除</button></td></tr>`); }
+function loadAudits(page) { pg['af']=page||pg['af']; loadTbl('af','afTbody','afPagination', a=>`<tr><td>${a.doc_code}</td><td>${a.product_no||''}</td><td>${a.process_no||''}</td><td>${a.scrap_qty||''}</td><td>${a.audit_status||''}</td><td><button class="btn btn-sm btn-outline-info" onclick="afEdit(${a.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="afDelete(${a.id})">删除</button></td></tr>`); }
+function loadResources(page) { pg['pr']=page||pg['pr']; loadTbl('pr','prTbody','prPagination', r=>`<tr><td>${r.defect_code}</td><td>${r.resource_type}</td><td>${r.resource_no}</td><td>${r.resource_name}</td><td><button class="btn btn-sm btn-outline-info" onclick="prEdit(${r.id})">编辑</button> <button class="btn btn-sm btn-outline-danger" onclick="prDelete(${r.id})">删除</button></td></tr>`); }
+
+loadAbnormals();
+
+// Tab 切换自动加载
+document.querySelectorAll('#qualTabs button[data-bs-toggle="tab"]').forEach(btn => {
+    btn.addEventListener('shown.bs.tab', e => {
+        const target = e.target.getAttribute('data-bs-target');
+        if (target === '#tab-defect') loadDefects();
+        else if (target === '#tab-audit') loadAudits();
+        else if (target === '#tab-resource') loadResources();
+    });
+});
+</script>
+{% endblock %}
