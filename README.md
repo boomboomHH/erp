@@ -27,4 +27,4 @@ pip install -r requirements.txt
 python app.py
 ```
 
-访问 http://127.0.0.1:5000
+访问 http://47.119.183.113:5000
